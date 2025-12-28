@@ -1,0 +1,31 @@
+@page "/overview"
+@using ApiContracts
+@inject BlazorApp.Services.Interfaces.ITeamService TeamService
+
+
+
+<h3>Teams overview</h3>
+
+
+@if (_teams == null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    @foreach (var team in _teams)
+    {
+        <h4>@team.TeamName, coached by @team.NameOfCoach, ranking: @team.Ranking</h4>
+        <hr />
+    }
+}
+
+
+@code {
+    private List<TeamDto>? _teams;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _teams = await TeamService.GetAllTeamsAsync();
+    }
+}

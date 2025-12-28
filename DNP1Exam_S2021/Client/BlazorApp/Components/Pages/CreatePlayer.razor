@@ -1,0 +1,40 @@
+﻿@page "/create-player"
+@using ApiContracts
+@inject Services.Interfaces.IPlayerService PlayerService
+
+<h3>Create Player</h3>
+
+<input placeholder="Name" @bind="_player.Name" />
+<input type="number" placeholder="Shirt number" @bind="_player.ShirtNumber" />
+<input type="number" placeholder="Salary" @bind="_player.Salary" />
+<input type="number" placeholder="Goals" @bind="_player.GoalsThisSeason" />
+<input placeholder="Position" @bind="_player.Position" />
+<input placeholder="Team name" @bind="_player.TeamName" />
+
+<button @onclick="HandleCreatePlayer">Create</button>
+
+// for deleting a player
+<button @onclick="() => PlayerService.DeletePlayerAsync(23)">
+    Delete player 23
+</button>
+
+<p>@_message</p>
+
+@code {
+    private CreatePlayerDto _player = new();
+    private string? _message;
+
+    private async Task HandleCreatePlayer()
+    {
+        try
+        {
+            await PlayerService.CreatePlayerAsync(_player);
+            _message = "Player created successfully";
+            _player = new();
+        }
+        catch
+        {
+            _message = "Error creating player";
+        }
+    }
+}

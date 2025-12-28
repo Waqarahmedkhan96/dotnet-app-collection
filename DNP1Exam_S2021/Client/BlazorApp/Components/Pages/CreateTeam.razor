@@ -1,0 +1,34 @@
+﻿@page "/create-team"
+@using ApiContracts
+@inject BlazorApp.Services.Interfaces.ITeamService TeamService
+
+<PageTitle>Create Team</PageTitle>
+
+<h3>Create Team</h3>
+
+<input placeholder="Team name" @bind="_team.TeamName" />
+<input placeholder="Coach name" @bind="_team.NameOfCoach" />
+<input type="number" placeholder="Ranking" @bind="_team.Ranking" />
+
+<button class="btn btn-primary" @onclick="CreateTeamHandling">Create</button>
+
+<p>@_message</p>
+
+@code {
+    private CreateTeamDto _team = new();
+    private string? _message;
+
+    private async Task CreateTeamHandling()
+    {
+        try
+        {
+            await TeamService.CreateTeamAsync(_team);
+            _message = "Team created";
+            _team = new CreateTeamDto();
+        }
+        catch
+        {
+            _message = "Create failed";
+        }
+    }
+}
