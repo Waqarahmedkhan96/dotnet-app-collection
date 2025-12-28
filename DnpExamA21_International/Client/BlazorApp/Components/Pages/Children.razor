@@ -1,0 +1,96 @@
+@page "/children"
+@using ApiContracts
+@inject BlazorApp.Services.Interfaces.IChildService ChildService
+
+<h3>Children</h3>
+
+<p>Create a child and view all child IDs.</p>
+
+@if (!string.IsNullOrWhiteSpace(_msg))
+{
+    <div class="alert alert-info">@_msg</div>
+}
+
+<div class="card p-3 mb-3">
+    <h5>Create child</h5>
+
+    <div class="mb-2">
+        <label>Name</label>
+        <input class="form-control" @bind="_create.Name" />
+    </div>
+
+    <div class="mb-2">
+        <label>Age (3-6)</label>
+        <input class="form-control" type="number" @bind="_create.Age" />
+    </div>
+
+    <div class="mb-2">
+        <label>Gender</label>
+        <select class="form-select" @bind="_create.Gender">
+            <option value="@GenderDto.Boy">Boy</option>
+            <option value="@GenderDto.Girl">Girl</option>
+        </select>
+    </div>
+
+    <button class="btn btn-primary" @onclick="CreateChild">
+        Create
+    </button>
+</div>
+
+<div class="card p-3">
+    <h5>Child IDs</h5>
+
+    <button class="btn btn-secondary mb-2" @onclick="LoadIds">
+        Refresh
+    </button>
+
+    @if (_ids.Count == 0)
+    {
+        <p>No children yet.</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var id in _ids)
+            {
+                <li>@id</li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    private CreateChildDto _create = new() { Gender = GenderDto.Boy, Age = 3 };
+    private List<int> _ids = new();
+    private string? _msg;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadIds();
+    }
+
+    private async Task LoadIds()
+    {
+        _ids = await ChildService.GetChildIdsAsync();
+    }
+
+    private async Task CreateChild()
+{
+    try
+    {
+        _msg = null;
+
+        var created = await ChildService.CreateChildAsync(_create);
+
+        _msg = $"Created child with id {created!.Id}.";
+        _create = new CreateChildDto { Gender = GenderDto.Boy, Age = 3 };
+
+        await LoadIds();
+    }
+    catch (Exception ex)
+    {
+        _msg = ex.Message;
+    }
+}
+
+}

@@ -1,0 +1,178 @@
+@page "/overview"
+@using ApiContracts
+@inject BlazorApp.Services.Interfaces.IChildService ChildService
+@inject BlazorApp.Services.Interfaces.IToyService ToyService
+
+<h3>Overview</h3>
+
+<p>Children with toys + filters + add/delete toy.</p>
+
+<div class="card p-3 mb-3">
+    <h5>Filters</h5>
+
+    <div class="row">
+        <div class="col-md-4 mb-2">
+            <label>Gender</label>
+            <select class="form-select" @bind="_genderText">
+                <option value="">All</option>
+                <option value="Boy">Boy</option>
+                <option value="Girl">Girl</option>
+            </select>
+        </div>
+
+        <div class="col-md-4 mb-2">
+            <label>Favourite toys</label>
+            <select class="form-select" @bind="_favText">
+                <option value="">All</option>
+                <option value="true">Only favourites</option>
+                <option value="false">Only non-favourites</option>
+            </select>
+        </div>
+
+        <div class="col-md-4 mb-2 d-flex align-items-end">
+            <button class="btn btn-primary w-100" @onclick="Load">
+                Apply
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="card p-3 mb-3">
+    <h5>Add toy to child</h5>
+
+    <div class="row">
+        <div class="col-md-3 mb-2">
+            <label>Child Id</label>
+            <input class="form-control" type="number" @bind="_toyChildId" />
+        </div>
+
+        <div class="col-md-5 mb-2">
+            <label>Toy name</label>
+            <input class="form-control" @bind="_toyName" />
+        </div>
+
+        <div class="col-md-2 mb-2">
+            <label>Favourite</label><br />
+            <input class="form-check-input" type="checkbox" @bind="_toyFav" />
+        </div>
+
+        <div class="col-md-2 mb-2 d-flex align-items-end">
+            <button class="btn btn-success w-100" @onclick="AddToy">
+                Add
+            </button>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(_msg))
+    {
+        <div class="alert alert-info mt-2">@_msg</div>
+    }
+</div>
+
+<div class="card p-3">
+    <h5>Result</h5>
+
+    <button class="btn btn-secondary mb-2" @onclick="Load">Refresh</button>
+
+    @if (_items.Count == 0)
+    {
+        <p>No results.</p>
+    }
+    else
+    {
+        @foreach (var child in _items)
+        {
+            <div class="border rounded p-2 mb-2">
+                <strong>@child.ChildName</strong> (Id: @child.ChildId)
+
+                @if (child.Toys.Length == 0)
+                {
+                    <p class="mb-0">No toys.</p>
+                }
+                else
+                {
+                    <ul class="mb-0">
+                        @foreach (var toy in child.Toys)
+                        {
+                            <li>
+                                ToyId: @toy.Id | @toy.Name | Favourite: @toy.IsFavorite
+                                <button class="btn btn-sm btn-danger ms-2"
+                                        @onclick="() => DeleteToy(toy.Id)">
+                                    Delete
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private List<ChildWithToysDto> _items = new();
+    private string? _msg;
+
+    private string _genderText = "";
+    private string _favText = "";
+
+    private int _toyChildId;
+    private string _toyName = string.Empty;
+    private bool _toyFav;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        GenderDto? gender = _genderText switch
+        {
+            "Boy" => GenderDto.Boy,
+            "Girl" => GenderDto.Girl,
+            _ => null
+        };
+
+        bool? fav = _favText switch
+        {
+            "true" => true,
+            "false" => false,
+            _ => null
+        };
+
+        _items = await ChildService.GetWithToysAsync(gender, fav);
+    }
+
+    private async Task AddToy()
+    {
+        _msg = null;
+
+        if (_toyChildId <= 0 || string.IsNullOrWhiteSpace(_toyName))
+        {
+            _msg = "Provide childId and toy name.";
+            return;
+        }
+
+        var dto = new CreateToyDto
+        {
+            Name = _toyName,
+            IsFavorite = _toyFav,
+            ChildId = _toyChildId
+        };
+
+        var created = await ToyService.CreateForChildAsync(_toyChildId, dto);
+        _msg = created == null ? "Toy create failed." : $"Toy created with id {created.Id}.";
+
+        _toyName = string.Empty;
+        _toyFav = false;
+
+        await Load();
+    }
+
+    private async Task DeleteToy(int toyId)
+    {
+        await ToyService.DeleteAsync(toyId);
+        await Load();
+    }
+}
